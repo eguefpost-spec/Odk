@@ -11,53 +11,15 @@ playwright install chromium
 
 ## Configuration
 
-Éditez `config.yaml` :
-
-```yaml
-linkedin:
-  email: "votre@email.com"
-  password: "votre_mot_de_passe"
-
-search:
-  keywords:
-    - "Développeur Python"
-  location: "Paris, France"
-  remote: true
-  easy_apply_only: true
-  date_posted: "week"      # day / week / month / any
-
-auto_apply:
-  enabled: false           # true = postuler automatiquement
-  max_per_run: 10
-
-notifications:
-  email:
-    enabled: false
-    smtp_host: "smtp.gmail.com"
-    smtp_port: 587
-    sender: "votre@email.com"
-    password: "app_password_gmail"
-    recipient: "votre@email.com"
-```
+Copiez `config.yaml.example` vers `config.local.yaml` (ignoré par git) et remplissez-le.
+Placez votre CV (`cv_original.docx`) et une lettre exemple (`lm_exemple.docx`) dans le dossier.
 
 ## Utilisation
 
-### Scanner les offres
-
 ```bash
-python main.py scan
-```
-
-Avec envoi automatique des candidatures Easy Apply :
-
-```bash
-python main.py scan --apply
-```
-
-En mode headless (sans fenêtre de navigateur) :
-
-```bash
-python main.py scan --headless --apply
+python main.py scan       # chercher les offres
+python main.py generate   # CV adapté + lettre dans data/applications/<ID>/
+python main.py apply      # remplir les formulaires, confirmation avant chaque envoi
 ```
 
 ### Consulter les offres
@@ -94,7 +56,7 @@ Scanner chaque matin à 8h :
 
 ## Notes importantes
 
-- **Sécurité** : Ne commitez jamais `config.yaml` avec vos identifiants. Utilisez `.gitignore`.
+- **Sécurité** : Ne commitez jamais `config.local.yaml` avec vos identifiants. Utilisez `.gitignore`.
 - **Easy Apply** : Fonctionne uniquement pour les offres avec le bouton Easy Apply simple. Les formulaires complexes nécessitent une intervention manuelle.
 - **Limite** : LinkedIn peut détecter l'automatisation. Utilisez des délais raisonnables et ne dépassez pas ~20 candidatures/jour.
 - **Gmail** : Pour les notifications email, générez un [App Password](https://myaccount.google.com/apppasswords) au lieu d'utiliser votre mot de passe principal.

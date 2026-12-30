@@ -1,5 +1,6 @@
-import time
 import random
+import re
+import time
 import urllib.parse
 from typing import Generator
 
@@ -33,8 +34,8 @@ def _build_search_url(keyword: str, location: str, cfg: dict) -> str:
         "f_TPR": DATE_POSTED_MAP.get(cfg.get("date_posted", "week"), "r604800"),
     }
     if cfg.get("easy_apply_only"):
-        params["f_LF"] = "f_AL"
-    if cfg.get("remote"):
+        params["f_AL"] = "true"
+    if cfg.get("remote_only"):
         params["f_WT"] = "2"
     levels = cfg.get("experience_levels", [])
     if levels:
@@ -51,7 +52,8 @@ def login(page: Page, email: str, password: str):
     page.fill("#username", email)
     page.fill("#password", password)
     page.click('[type="submit"]')
-    page.wait_for_load_state("networkidle", timeout=15000)
+    page.wait_for_load_state("domcontentloaded")
+    _random_delay(3, 5)
     if "checkpoint" in page.url or "login" in page.url:
         console.print("[yellow]LinkedIn demande une vérification manuelle. Connectez-vous dans la fenêtre du navigateur.[/yellow]")
         input("Appuyez sur Entrée une fois connecté…")
@@ -72,7 +74,7 @@ def scrape_jobs(page: Page, search_cfg: dict) -> Generator[dict, None, None]:
             page.keyboard.press("End")
             _random_delay(0.8, 1.5)
 
-        cards = page.query_selector_all(".job-search-card, li.jobs-search-results__list-item")
+        cards = page.query_selector_all(".job-search-card, li[data-occludable-job-id], li.jobs-search-results__list-item")
         console.print(f"  → {len(cards)} offres trouvées")
 
         for card in cards:
@@ -88,7 +90,7 @@ def scrape_jobs(page: Page, search_cfg: dict) -> Generator[dict, None, None]:
 
 def _parse_card(card) -> dict | None:
     try:
-        link_el = card.query_selector("a.job-search-card__title-link, a.job-card-list__title")
+        link_el = card.query_selector("a[href*='/jobs/view/']")
         if not link_el:
             return None
         url = link_el.get_attribute("href") or ""
@@ -97,10 +99,10 @@ def _parse_card(card) -> dict | None:
         if not job_id:
             return None
 
-        title = (link_el.inner_text() or "").strip()
-        company_el = card.query_selector(".job-search-card__company-name, .job-card-container__company-name")
+        title = (link_el.inner_text() or "").strip().split("\n")[0]
+        company_el = card.query_selector(".job-search-card__company-name, .job-card-container__company-name, .artdeco-entity-lockup__subtitle")
         company = (company_el.inner_text() if company_el else "").strip()
-        location_el = card.query_selector(".job-search-card__location, .job-card-container__metadata-item")
+        location_el = card.query_selector(".job-search-card__location, .job-card-container__metadata-item, .artdeco-entity-lockup__caption")
         location = (location_el.inner_text() if location_el else "").strip()
         easy_el = card.query_selector(".job-search-card__easy-apply-label, .job-card-container__apply-method")
         easy_apply = 1 if easy_el else 0
@@ -110,7 +112,7 @@ def _parse_card(card) -> dict | None:
             "title": title,
             "company": company,
             "location": location,
-            "url": url.split("?")[0] if url else "",
+            "url": f"{LINKEDIN_BASE}/jobs/view/{job_id}/",
             "easy_apply": easy_apply,
             "description": "",
         }
@@ -120,7 +122,6 @@ def _parse_card(card) -> dict | None:
 
 def _extract_job_id(url: str) -> str | None:
     # LinkedIn job URLs contain /jobs/view/<id>/ or jobId=<id>
-    import re
     m = re.search(r"/jobs/view/(\d+)", url)
     if m:
         return m.group(1)
@@ -143,38 +144,45 @@ def fetch_description(page: Page, job_url: str) -> str:
         return ""
 
 
-def apply_easy_apply(page: Page, job: dict) -> bool:
-    """
-    Attempts LinkedIn Easy Apply. Returns True on success.
-    Only works for straightforward one-step Easy Apply flows.
-    """
-    try:
-        page.goto(job["url"])
-        _random_delay()
+SUBMIT = re.compile(r"submit application|envoyer la candidature", re.I)
+NEXT = re.compile(r"continue to next step|review your application|passer à l.étape suivante|vérifi\w+ votre candidature", re.I)
 
-        btn = page.query_selector("button.jobs-apply-button")
-        if not btn:
+
+def apply_easy_apply(page: Page, job: dict, cv_path: str, confirm) -> bool:
+    """Fill the Easy Apply form; submit only if confirm() returns True."""
+    page.goto(job["url"])
+    _random_delay()
+    button = page.locator("button.jobs-apply-button").first
+    if not button.count():
+        return False
+    button.click()
+    _random_delay()
+
+    modal = page.locator("div[role='dialog']").first
+    uploaded = False
+    for _ in range(10):
+        file_input = modal.locator("input[type='file']")
+        if not uploaded and file_input.count():
+            file_input.first.set_input_files(cv_path)
+            uploaded = True
+            _random_delay()
+
+        submit = modal.get_by_role("button", name=SUBMIT)
+        if submit.count():
+            if not uploaded:
+                console.print("  [yellow]Attention : le CV adapté n'a pas pu être joint, LinkedIn utilisera un CV déjà enregistré.[/yellow]")
+            if not confirm():
+                return False
+            submit.first.click()
+            _random_delay()
+            return not submit.count()
+
+        next_button = modal.get_by_role("button", name=NEXT)
+        if not next_button.count():
             return False
-        btn.click()
+        next_button.first.click()
         _random_delay()
-
-        # Handle multi-step modal — click Next/Submit until done
-        for _ in range(10):
-            submit = page.query_selector("button[aria-label='Submit application']")
-            if submit:
-                submit.click()
-                _random_delay()
-                return True
-            next_btn = page.query_selector("button[aria-label='Continue to next step']")
-            if next_btn:
-                next_btn.click()
-                _random_delay()
-            else:
-                break
-        return False
-    except Exception as exc:
-        console.print(f"  [red]Easy Apply échoué:[/red] {exc}")
-        return False
+    return False
 
 
 def create_browser_session(headless: bool = False):

@@ -4,23 +4,24 @@ linkedin:
 
 search:
   keywords:
-    - "Développeur Python"
-    - "Data Engineer"
-  location: "Paris, France"
-  remote: true
+    - "MEAL"
+    - "Suivi-évaluation"
+    - "Coordinateur projet humanitaire"
+  location: "Niger"
+  remote_only: false
   experience_levels:
     - mid_senior
     - associate
   date_posted: "week"
-  easy_apply_only: true
+  easy_apply_only: false
 
-auto_apply:
-  enabled: false
-  max_per_run: 10
-  cover_letter: |
-    Bonjour,
-    Je vous contacte concernant votre offre. Mon profil correspond à vos besoins.
-    Cordialement.
+anthropic:
+  api_key: "VOTRE_CLE_API"      # https://console.anthropic.com
+  model: "claude-sonnet-4-6"
+
+documents:
+  cv: "cv_original.docx"
+  lettre: "lm_exemple.docx"
 
 notifications:
   email:

@@ -48,17 +48,17 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Chromium installe" -ForegroundColor Green
 
 # 5. Creer config.yaml si absent
-if (-not (Test-Path "config.yaml")) {
-    Copy-Item "config.yaml.example" "config.yaml"
-    Write-Host "`nconfig.yaml cree depuis le modele" -ForegroundColor Green
+if (-not (Test-Path "config.local.yaml")) {
+    Copy-Item "config.yaml.example" "config.local.yaml"
+    Write-Host "`nconfig.local.yaml cree depuis le modele" -ForegroundColor Green
 } else {
-    Write-Host "`nconfig.yaml existe deja" -ForegroundColor Yellow
+    Write-Host "`nconfig.local.yaml existe deja" -ForegroundColor Yellow
 }
 
 # 6. Ouvrir config.yaml dans le Bloc-notes
-Write-Host "`nOuverture de config.yaml pour configuration..." -ForegroundColor Cyan
+Write-Host "`nOuverture de config.local.yaml pour configuration..." -ForegroundColor Cyan
 Write-Host "Remplissez votre email LinkedIn, mot de passe et mots-cles de recherche." -ForegroundColor Yellow
-Start-Process notepad "config.yaml" -Wait
+Start-Process notepad "config.local.yaml" -Wait
 
 Write-Host "`n=== Installation terminee ===" -ForegroundColor Green
 Write-Host "Lancez ensuite : " -NoNewline

@@ -54,7 +54,7 @@ def upsert_job(conn: sqlite3.Connection, job: dict) -> bool:
 def update_status(conn: sqlite3.Connection, job_id: str, status: str, notes: str = ""):
     applied_at = datetime.now().isoformat() if status == "applied" else None
     conn.execute(
-        "UPDATE jobs SET status = ?, applied_at = ?, notes = ? WHERE id = ?",
+        "UPDATE jobs SET status = ?, applied_at = COALESCE(?, applied_at), notes = COALESCE(NULLIF(?, ''), notes) WHERE id = ?",
         (status, applied_at, notes, job_id),
     )
     conn.commit()

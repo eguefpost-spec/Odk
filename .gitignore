@@ -1,4 +1,7 @@
-# config.yaml
+config.yaml
+config.local.yaml
+*.docx
+*.pdf
 data/
 __pycache__/
 *.pyc

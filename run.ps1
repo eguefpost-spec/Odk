@@ -1,6 +1,7 @@
 # ODK — Lancer la recherche d'emploi
 # Usage : .\run.ps1            -> scanner les nouvelles offres
-#         .\run.ps1 apply      -> scanner + postuler automatiquement
+#         .\run.ps1 apply      -> postuler (confirmation avant chaque envoi)
+#         .\run.ps1 generate   -> creer CV + lettres
 #         .\run.ps1 list       -> voir toutes les offres
 #         .\run.ps1 stats      -> tableau de bord
 
@@ -18,7 +19,8 @@ if (-not $py) {
 }
 
 switch ($args[0]) {
-    "apply"  { & $py main.py scan --apply }
+    "apply"  { & $py main.py apply }
+    "generate" { & $py main.py generate }
     "list"   { & $py main.py list-jobs }
     "stats"  { & $py main.py stats }
     default  { & $py main.py scan }
